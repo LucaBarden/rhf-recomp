@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash -o pipefail -e {0}
+
 jobs:
   probe:
     name: ${{ matrix.name }}
