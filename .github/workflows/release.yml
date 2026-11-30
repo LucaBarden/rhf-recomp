@@ -1,7 +1,8 @@
 name: Release
 
-# Push a tag like v0.2.0 (or v0.2.0-beta.1 for a pre-release) to build the launcher for every platform and publish
-# it as a GitHub release with SHA-256 checksums. It can also be started by hand for an existing tag.
+# The only workflow that builds the launcher. Push a tag like v0.2.0 (or v0.2.0-beta.1 for a pre-release) and the
+# tagged commit is tested, built for every platform and published as a GitHub release with SHA-256 checksums and
+# build attestations. It can also be started by hand for an existing tag; every job checks out that tag.
 
 on:
   push:
@@ -41,11 +42,19 @@ jobs:
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
           if [[ "$TAG" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
 
+  tests:
+    name: Tests
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.version.outputs.tag }}
+
   build:
     name: Build
-    needs: version
+    needs: [version, tests]
     uses: ./.github/workflows/build-launcher.yml
     with:
+      ref: ${{ needs.version.outputs.tag }}
       version: ${{ needs.version.outputs.version }}
       retention-days: 3
       sign: true

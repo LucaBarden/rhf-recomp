@@ -218,13 +218,26 @@ files such as discs, extracted data or saves.
 
 ### Tests
 
-These need no game data and run in CI on every push:
+These need no game data; CI runs them on every pull request and before every release:
 
 ```powershell
 cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/ci --target runtime_tests translator_tests
 ctest --test-dir build/ci --output-on-failure
 ```
+
+### Making a release
+
+Builds only happen for version tags. Tag the commit you want to ship and push the tag:
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The [release workflow](.github/workflows/release.yml) then tests exactly that commit, builds the Windows launcher and
+the Linux AppImage from it, and publishes them as a GitHub release with `SHA256SUMS.txt` and build attestations
+(a tag with a suffix such as `v0.2.0-beta.1` becomes a pre-release). Plain commits to `main` build nothing.
 
 ### Analysis tables
 

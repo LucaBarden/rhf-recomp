@@ -33,7 +33,7 @@ cmake -S launcher -B build/launcher -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/launcher
 ```
 
-The result is `build/launcher/rhf-recomp-launcher.exe`. On Linux, `python3 tools/make_appimage.py` packs it as an AppImage; CI builds both for every push and attaches them to releases (`.github/workflows`). The payload is taken from the files git knows about
+The result is `build/launcher/rhf-recomp-launcher.exe`. On Linux, `python3 tools/make_appimage.py` packs it as an AppImage; the release workflow builds both for every version tag and attaches them to the release (`.github/workflows/release.yml`). The payload is taken from the files git knows about
 (committed or new, never ignored ones), so discs, extracted files, saves and builds can never end up inside.
 
 Optional, next to the launcher for offline installs:

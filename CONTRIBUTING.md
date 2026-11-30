@@ -56,4 +56,5 @@ with `--benchmark bench.txt` (every page should stay well under 16 ms).
 ## Pull requests
 
 - One topic per pull request, with a short description of what changed and how you checked it.
-- CI must pass. Releases are cut by maintainers by pushing a `vX.Y.Z` tag.
+- The tests run on every pull request and must pass. Releases are cut by maintainers by pushing a `vX.Y.Z` tag,
+  which tests, builds and publishes exactly that commit; plain commits build nothing.

@@ -1,17 +1,24 @@
 name: CI
 
+# Tests only: on pull requests, by hand, and as the first stage of every release (release.yml). Nothing runs on
+# plain pushes; launcher builds happen only for version tags.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit, branch or tag to test
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: tests-${{ github.workflow }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   LINUX_PACKAGES: >-
@@ -25,6 +32,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
       - uses: actions/setup-python@v5
         with:
@@ -49,6 +58,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
       - uses: actions/setup-python@v5
         with:
@@ -85,9 +96,3 @@ jobs:
 
       - name: Run the tests
         run: ctest --test-dir build/ci --output-on-failure
-
-  launcher:
-    name: Launcher
-    uses: ./.github/workflows/build-launcher.yml
-    with:
-      version: 0.1.0-dev.${{ github.run_number }}
