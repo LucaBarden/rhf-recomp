@@ -4,6 +4,19 @@ name: Build launcher
 # release workflows; the launcher carries the engine, recompiler and build scripts, never any game data.
 
 on:
+  # Started by hand from the Actions tab for a test build (artifacts only, nothing is released).
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit, branch or tag to build
+        required: true
+        type: string
+        default: main
+      version:
+        description: Version shown in the launcher
+        required: true
+        type: string
+        default: 0.0.0-test
   workflow_call:
     inputs:
       ref:
@@ -123,7 +136,7 @@ jobs:
           name: launcher-windows-x64
           path: dist/rhf-recomp-launcher-windows-x64.exe
           if-no-files-found: error
-          retention-days: ${{ inputs.retention-days }}
+          retention-days: ${{ inputs.retention-days || 14 }}
 
   linux:
     name: Linux x86_64 (AppImage)
@@ -152,4 +165,4 @@ jobs:
           name: launcher-linux-x86_64
           path: dist/rhf-recomp-launcher-linux-x86_64.AppImage
           if-no-files-found: error
-          retention-days: ${{ inputs.retention-days }}
+          retention-days: ${{ inputs.retention-days || 14 }}

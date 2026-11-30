@@ -218,7 +218,8 @@ files such as discs, extracted data or saves.
 
 ### Tests
 
-These need no game data; CI runs them on every pull request and before every release:
+These need no game data; CI runs them on every pull request and before every release. The translator tests check
+the generated C++ against a reference model that needs numpy (`python -m pip install numpy`):
 
 ```powershell
 cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Release

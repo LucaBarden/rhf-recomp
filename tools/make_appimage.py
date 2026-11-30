@@ -60,8 +60,9 @@ def main():
         print("run this on Linux", file=sys.stderr)
         return 1
     game = GAMES[arguments.game]
-    build = arguments.build or root / "build" / f"launcher-linux-{arguments.game}"
-    output = arguments.output or root / "build" / f"{game['binary']}-x86_64.AppImage"
+    build = (arguments.build or root / "build" / f"launcher-linux-{arguments.game}").resolve()
+    output = (arguments.output or root / "build" / f"{game['binary']}-x86_64.AppImage").resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
     version = [f"-DWP_LAUNCHER_VERSION={arguments.version}"] if arguments.version else ["-UWP_LAUNCHER_VERSION"]
     subprocess.run(["cmake", "-S", str(root / "launcher"), "-B", str(build), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DWP_LAUNCHER_GAME={arguments.game}",
                     *version, "-UWP_LAUNCHER_BUILD"], check=True)
