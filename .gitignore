@@ -47,3 +47,8 @@ __pycache__/
 /CLAUDE.md
 /AGENTS.md
 /.mcp.json
+
+# Local developer folders
+/ref/
+/toolchain/
+/logs/

@@ -1,6 +1,7 @@
 #include "texts.h"
 
 #include <cstring>
+#include <vector>
 
 namespace {
 
@@ -1000,9 +1001,51 @@ const char* language_code() {
     return codes[g_language];
 }
 
+namespace {
+
+#ifndef WP_LAUNCHER_TITLE
+#define WP_LAUNCHER_TITLE "Wii Party"
+#endif
+
+// The tables are written for Wii Party; a launcher built for another game shows that game's title instead.
+std::string branded(const char* value) {
+    static const std::string from = "Wii Party";
+    std::string text = value ? value : "";
+    for (size_t at = text.find(from); at != std::string::npos; at = text.find(from, at + std::strlen(WP_LAUNCHER_TITLE))) {
+        text.replace(at, from.size(), WP_LAUNCHER_TITLE);
+    }
+    return text;
+}
+
+const Texts& branded_table(const Texts& source, int language) {
+    static_assert(sizeof(Texts) % sizeof(const char*) == 0, "Texts must hold only strings");
+    constexpr size_t kCount = sizeof(Texts) / sizeof(const char*);
+    static std::vector<std::string> storage[3];
+    static Texts tables[3];
+    static bool ready[3] = {};
+    if (!ready[language]) {
+        const char* const* in = reinterpret_cast<const char* const*>(&source);
+        storage[language].reserve(kCount);
+        for (size_t i = 0; i < kCount; i++) {
+            storage[language].push_back(branded(in[i]));
+        }
+        const char** out = reinterpret_cast<const char**>(&tables[language]);
+        for (size_t i = 0; i < kCount; i++) {
+            out[i] = storage[language][i].c_str();
+        }
+        ready[language] = true;
+    }
+    return tables[language];
+}
+
+}
+
 const Texts& texts() {
     const Texts* tables[] = {&kEnglish, &kSpanish, &kGalician};
-    return *tables[g_language];
+    if (std::strcmp(WP_LAUNCHER_TITLE, "Wii Party") == 0) {
+        return *tables[g_language];
+    }
+    return branded_table(*tables[g_language], g_language);
 }
 
 std::string format(const char* pattern, const std::string& first, const std::string& second) {

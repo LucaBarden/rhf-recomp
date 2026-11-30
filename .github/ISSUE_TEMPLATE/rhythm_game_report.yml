@@ -1,0 +1,46 @@
+name: Rhythm game report
+description: Tell us how a rhythm game, remix or endless game works, even when everything is fine.
+title: "[Rhythm game] "
+labels: ["game report"]
+body:
+  - type: markdown
+    attributes:
+      value: Reports where everything works are just as useful; they show which games have been played through.
+  - type: input
+    id: game
+    attributes:
+      label: Rhythm game
+      description: Its name as shown in the game, for example "Hole in One" or "Remix 3".
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Launcher version
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works perfectly
+        - Playable with small problems
+        - Hard to play (timing, graphics or sound problems)
+        - Crashes or freezes
+    validations:
+      required: true
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: What you checked
+      options:
+        - label: Played to the end and got a result
+        - label: Graphics look like on the console
+        - label: Music and sound effects are right
+        - label: Input timing feels right
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything that looked, sounded or felt wrong, and when. Attach `logs/game.log` for crashes.

@@ -17,8 +17,8 @@ namespace wp::presence {
 
 namespace {
 
-constexpr const char* kReleases = "https://github.com/arelkair/wiiparty-recomp/releases";
-constexpr const char* kSource = "https://github.com/arelkair/wiiparty-recomp";
+constexpr const char* kReleases = "https://github.com/LucaBarden/rhf-recomp/releases";
+constexpr const char* kSource = "https://github.com/LucaBarden/rhf-recomp";
 constexpr const char* kLargeImage = "logo";
 constexpr const char* kLanguageCodes[game::kPresenceLanguages] = {"en", "es", "gl", "de", "fr", "it", "nl"};
 constexpr const char* kDownload[game::kPresenceLanguages] = {"Get", "Descargar", "Descargar", "Herunterladen", "Télécharger", "Scarica", "Downloaden"};

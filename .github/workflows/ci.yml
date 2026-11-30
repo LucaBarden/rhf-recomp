@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LINUX_PACKAGES: >-
+    g++ cmake ninja-build python3 libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev
+    libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev libpulse-dev
+    libasound2-dev libudev-dev libdbus-1-dev
+
+jobs:
+  recompiler:
+    name: Recompiler tests (Python)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Byte-compile every script
+        run: python -m compileall -q recompiler tools
+
+      - name: PowerPC translator unit tests
+        run: python -m unittest discover -s tests/recompiler -v
+
+  engine:
+    name: Engine tests (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-2025
+          - name: Linux
+            os: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache the toolchain
+        if: runner.os == 'Windows'
+        uses: actions/cache@v4
+        with:
+          path: toolchain
+          key: toolchain-windows-${{ hashFiles('tools/fetch_toolchain.py') }}
+
+      - name: Fetch the pinned toolchain
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python tools/fetch_toolchain.py
+          "$PWD\toolchain\mingw\MinGW\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "$PWD\toolchain\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - name: Install build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $LINUX_PACKAGES
+
+      # No game data exists in CI: the game target is skipped and only the engine, the runtime tests and the
+      # instruction-level translator tests (4,000+ generated cases) are built and run.
+      - name: Configure
+        run: cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build the tests
+        run: cmake --build build/ci --target runtime_tests translator_tests
+
+      - name: Run the tests
+        run: ctest --test-dir build/ci --output-on-failure
+
+  launcher:
+    name: Launcher
+    uses: ./.github/workflows/build-launcher.yml
+    with:
+      version: 0.1.0-dev.${{ github.run_number }}

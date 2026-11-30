@@ -33,8 +33,17 @@ struct Project {
     double free_gigabytes() const;
 };
 
-constexpr const char* kGame = "wiiparty";
-constexpr const char* kInstallFolderName = "WiiPartyRecomp";
+#ifndef WP_LAUNCHER_GAME
+#define WP_LAUNCHER_GAME "rhf"
+#define WP_LAUNCHER_TITLE "Rhythm Heaven Fever"
+#define WP_LAUNCHER_FOLDER "RhythmHeavenFeverRecomp"
+#define WP_LAUNCHER_APP_ID "rhf-recomp"
+#endif
+
+constexpr const char* kGame = WP_LAUNCHER_GAME;
+constexpr const char* kGameTitle = WP_LAUNCHER_TITLE;
+constexpr const char* kInstallFolderName = WP_LAUNCHER_FOLDER;
+constexpr const char* kAppId = WP_LAUNCHER_APP_ID;
 
 bool find_checkout(std::filesystem::path& root);
 std::filesystem::path default_install_folder();

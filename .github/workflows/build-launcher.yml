@@ -1,0 +1,149 @@
+name: Build launcher
+
+# Builds the launcher for every supported platform and uploads each binary as an artifact. Called by the CI and
+# release workflows; the launcher carries the engine, recompiler and build scripts, never any game data.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version shown in the launcher
+        required: true
+        type: string
+      retention-days:
+        description: How long the artifacts are kept
+        required: false
+        type: number
+        default: 14
+      sign:
+        description: Sign the Windows launcher with SignPath when the repository has the credentials (see docs/SIGNING.md)
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      SIGNPATH_API_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  LINUX_PACKAGES: >-
+    g++ cmake ninja-build python3 curl libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev
+    libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev libpulse-dev
+    libasound2-dev libudev-dev libdbus-1-dev
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2025
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache the toolchain
+        uses: actions/cache@v4
+        with:
+          path: toolchain
+          key: toolchain-windows-${{ hashFiles('tools/fetch_toolchain.py') }}
+
+      - name: Fetch the pinned toolchain (MinGW-w64 GCC 15.2, Ninja, nodtool)
+        run: python tools/fetch_toolchain.py
+
+      - name: Put the toolchain on PATH
+        shell: pwsh
+        run: |
+          "$PWD\toolchain\mingw\MinGW\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "$PWD\toolchain\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "$PWD\toolchain\nodtool" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - name: Configure
+        run: >
+          cmake -S launcher -B build/launcher -G Ninja -DCMAKE_BUILD_TYPE=Release
+          "-DWP_LAUNCHER_VERSION=${{ inputs.version }}" "-DWP_LAUNCHER_BUILD=${{ github.run_number }}"
+
+      - name: Build
+        run: cmake --build build/launcher
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item build/launcher/rhf-recomp-launcher.exe dist/rhf-recomp-launcher-windows-x64.exe
+          Get-FileHash dist/* -Algorithm SHA256 | Format-Table -AutoSize
+
+      # Authenticode signing through SignPath (free for open source). Skipped until the repository has the
+      # SIGNPATH_API_TOKEN secret and the SIGNPATH_ORGANIZATION_ID variable; docs/SIGNING.md has the setup.
+      - name: Upload the unsigned launcher for signing
+        id: unsigned
+        if: inputs.sign && env.SIGNPATH_API_TOKEN != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-launcher-windows-x64
+          path: dist/rhf-recomp-launcher-windows-x64.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign with SignPath
+        if: inputs.sign && env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'rhf-recomp' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || 'launcher' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Use the signed launcher
+        if: inputs.sign && env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: |
+          Copy-Item signed/rhf-recomp-launcher-windows-x64.exe dist/rhf-recomp-launcher-windows-x64.exe -Force
+          $signature = Get-AuthenticodeSignature dist/rhf-recomp-launcher-windows-x64.exe
+          $signature | Format-List Status, SignerCertificate
+          if ($signature.Status -ne 'Valid') { throw "the signed launcher has no valid signature: $($signature.Status)" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-windows-x64
+          path: dist/rhf-recomp-launcher-windows-x64.exe
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days }}
+
+  linux:
+    name: Linux x86_64 (AppImage)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $LINUX_PACKAGES
+
+      - name: Build the AppImage
+        run: >
+          python3 tools/make_appimage.py --game rhf --version "${{ inputs.version }}"
+          --build build/launcher --output dist/rhf-recomp-launcher-linux-x86_64.AppImage
+
+      - name: Checksum
+        run: sha256sum dist/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-linux-x86_64
+          path: dist/rhf-recomp-launcher-linux-x86_64.AppImage
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days }}

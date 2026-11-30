@@ -1,16 +1,16 @@
 name: Bug report
-description: The game or the launcher crashes, freezes, looks wrong or runs slowly.
+description: The launcher or the game crashes, freezes, looks wrong, sounds wrong or runs slowly.
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Open the launcher and press Create report in the System page: it saves a file with your logs, versions and settings. Attach that file, or `logs/game.log` from the install folder, which says where the time goes and what failed.
+        Thanks for reporting! Please attach `logs/game.log` from the install folder (for conversion problems: `build/install.log`, or copy the launcher's details). **Do not attach game files, disc images or saves.**
   - type: input
     id: version
     attributes:
-      label: Launcher version and build
-      description: Shown at the bottom left of the launcher, for example 0.1.25-alpha 2611-034.
+      label: Launcher version
+      description: Shown in the launcher's settings under About, for example 0.1.0-alpha.
     validations:
       required: true
   - type: dropdown
@@ -30,27 +30,23 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: disc
+    id: area
     attributes:
-      label: Disc version
+      label: Where does it happen?
       options:
-        - Europe (SUPP01)
-        - USA (SUPE01)
-        - Japan (SUPJ01)
+        - Launcher (finding the disc, converting, starting)
+        - Game (menus, a rhythm game, saving)
     validations:
       required: true
-  - type: input
-    id: scale
-    attributes:
-      label: Internal resolution
-      description: 1x, 2x, 3x and so on.
   - type: textarea
     id: what
     attributes:
       label: What happened
-      description: What you were doing (mode, minigame, menu), what you expected and what you saw. Say how often it happens.
+      description: What you did, what you expected and what you saw or heard. Which rhythm game or menu? How often?
     validations:
       required: true
-  - type: markdown
+  - type: textarea
+    id: log
     attributes:
-      value: Drag the report or `logs/game.log` into the comment box to attach it.
+      label: Log
+      description: Drag `logs/game.log` (or `build/install.log`) here.

@@ -9,18 +9,27 @@ import urllib.request
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-output = root / "build" / "wiipartyrecomp-launcher-x86_64.AppImage"
 TOOL_URL = "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
 TOOL_SHA256 = "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
 RUNTIME_URL = "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
 RUNTIME_SHA256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
 
+GAMES = {
+    "rhf": {
+        "name": "Rhythm Heaven Fever Recomp",
+        "comment": "Build and play Rhythm Heaven Fever from your own disc",
+        "binary": "rhf-recomp-launcher",
+        "icon": "rhf-recomp",
+        "icon_file": root / "launcher" / "rhf" / "res" / "rhf_launcher.png",
+    },
+}
+
 DESKTOP = """[Desktop Entry]
 Type=Application
-Name=Wii Party Recomp
-Comment=Build and play Wii Party from your own disc
-Exec=wiipartyrecomp-launcher
-Icon=wiipartyrecomp
+Name={name}
+Comment={comment}
+Exec={binary}
+Icon={icon}
 Terminal=false
 Categories=Game;
 """
@@ -42,23 +51,32 @@ def fetch(url, sha256, folder):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--build", type=Path, default=root / "build" / "launcher-linux")
+    parser.add_argument("--game", choices=sorted(GAMES), default="rhf")
+    parser.add_argument("--build", type=Path)
+    parser.add_argument("--version", help="version shown in the launcher (default: the one in launcher/CMakeLists.txt)")
+    parser.add_argument("--output", type=Path)
     arguments = parser.parse_args()
     if sys.platform != "linux":
         print("run this on Linux", file=sys.stderr)
         return 1
-    subprocess.run(["cmake", "-S", str(root / "launcher"), "-B", str(arguments.build), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-UWP_LAUNCHER_VERSION", "-UWP_LAUNCHER_BUILD"], check=True)
-    subprocess.run(["cmake", "--build", str(arguments.build)], check=True)
-    downloads = Path(tempfile.gettempdir()) / "wiipartyrecomp-appimage"
+    game = GAMES[arguments.game]
+    build = arguments.build or root / "build" / f"launcher-linux-{arguments.game}"
+    output = arguments.output or root / "build" / f"{game['binary']}-x86_64.AppImage"
+    version = [f"-DWP_LAUNCHER_VERSION={arguments.version}"] if arguments.version else ["-UWP_LAUNCHER_VERSION"]
+    subprocess.run(["cmake", "-S", str(root / "launcher"), "-B", str(build), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DWP_LAUNCHER_GAME={arguments.game}",
+                    *version, "-UWP_LAUNCHER_BUILD"], check=True)
+    subprocess.run(["cmake", "--build", str(build)], check=True)
+    downloads = Path(tempfile.gettempdir()) / "recomp-appimage"
     tool = fetch(TOOL_URL, TOOL_SHA256, downloads)
     runtime = fetch(RUNTIME_URL, RUNTIME_SHA256, downloads)
     with tempfile.TemporaryDirectory() as work:
         app = Path(work) / "AppDir"
         (app / "usr" / "bin").mkdir(parents=True)
-        shutil.copy2(arguments.build / "wiipartyrecomp-launcher", app / "usr" / "bin" / "wiipartyrecomp-launcher")
-        os.symlink("usr/bin/wiipartyrecomp-launcher", app / "AppRun")
-        (app / "wiipartyrecomp-launcher.desktop").write_text(DESKTOP, encoding="utf-8")
-        shutil.copy2(root / "games" / "wiiparty" / "res" / "wiiparty.svg", app / "wiipartyrecomp.svg")
+        binary = game["binary"]
+        shutil.copy2(build / binary, app / "usr" / "bin" / binary)
+        os.symlink(f"usr/bin/{binary}", app / "AppRun")
+        (app / f"{binary}.desktop").write_text(DESKTOP.format(**game), encoding="utf-8")
+        shutil.copy2(game["icon_file"], app / f"{game['icon']}{game['icon_file'].suffix}")
         output.unlink(missing_ok=True)
         environment = dict(os.environ, ARCH="x86_64", APPIMAGE_EXTRACT_AND_RUN="1")
         subprocess.run([str(tool), "--no-appstream", "--runtime-file", str(runtime), str(app), str(output)], check=True, env=environment)

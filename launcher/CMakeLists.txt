@@ -1,14 +1,21 @@
 cmake_minimum_required(VERSION 3.24)
-project(wii_recomp_launcher C CXX)
+project(rhf_recomp_launcher C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_C_FLAGS_RELEASE "-Os -DNDEBUG")
 set(CMAKE_CXX_FLAGS_RELEASE "-Os -DNDEBUG")
-set(WP_LAUNCHER_VERSION "0.1.28-alpha" CACHE STRING "Version shown in the launcher")
-set(WP_LAUNCHER_BUILD "2611-037" CACHE STRING "Build number shown in the launcher")
-set(WP_DISCORD_APP_ID "1574431988449026118")
+set(WP_LAUNCHER_VERSION "0.1.0-alpha" CACHE STRING "Version shown in the launcher (release builds pass the tag)")
+set(WP_LAUNCHER_BUILD "dev" CACHE STRING "Build number shown in the launcher")
+
+# The game the launcher installs (its folder under games/), its name, install folder and preference folder.
+set(WP_LAUNCHER_GAME "rhf")
+set(WP_LAUNCHER_TITLE "Rhythm Heaven Fever")
+set(WP_LAUNCHER_FOLDER "RhythmHeavenFeverRecomp")
+set(WP_LAUNCHER_APP_ID "rhf-recomp")
+set(WP_LAUNCHER_OUTPUT "rhf-recomp-launcher")
+set(WP_DISCORD_APP_ID "")
 
 include(FetchContent)
 
@@ -47,10 +54,7 @@ target_link_libraries(imgui PUBLIC SDL3::SDL3-static)
 
 set(WP_ENGINE "${CMAKE_CURRENT_SOURCE_DIR}/../engine")
 add_executable(launcher WIN32
-    src/main.cpp
-    src/app.cpp
     src/ui.cpp
-    src/keys.cpp
     src/payload.cpp
     src/prefs.cpp
     src/subprocess.cpp
@@ -63,35 +67,25 @@ add_executable(launcher WIN32
     src/toolchain.cpp
     src/updater.cpp
     src/shortcut.cpp
-    src/wiimote_pairing.cpp
-    src/app_controls.cpp
-    src/app_dolphin.cpp
-    src/app_captures.cpp
-    src/app_miis.cpp
-    src/app_system.cpp
-    src/determinism_check.cpp
-    src/determinism_judge.cpp
-    src/pad_svg.cpp
-    ${WP_ENGINE}/src/platform/settings.cpp
-    ${WP_ENGINE}/src/platform/options.cpp
-    ${WP_ENGINE}/src/platform/mii.cpp
-    ${WP_ENGINE}/src/platform/ui_text.cpp
-    ${WP_ENGINE}/src/platform/save_backup.cpp
-    ${WP_ENGINE}/src/platform/discord_presence.cpp
-    ${WP_ENGINE}/src/input/keymap.cpp
-    ${WP_ENGINE}/src/input/padmap.cpp)
+    rhf/rhf_main.cpp
+    rhf/rhf_app.cpp
+    rhf/rhf_fx.cpp
+    rhf/rhf_disc.cpp
+    rhf/rhf_text.cpp)
+target_include_directories(launcher PRIVATE rhf)
 
 include(cmake/embed.cmake)
 
-set_target_properties(launcher PROPERTIES OUTPUT_NAME wiipartyrecomp-launcher)
+set_target_properties(launcher PROPERTIES OUTPUT_NAME ${WP_LAUNCHER_OUTPUT})
 target_include_directories(launcher PRIVATE ${WP_ENGINE}/include src)
-target_include_directories(launcher SYSTEM PRIVATE ${WP_ENGINE}/../third_party/stb ${WP_ENGINE}/../third_party/nanosvg)
-target_compile_definitions(launcher PRIVATE WP_LAUNCHER_VERSION="${WP_LAUNCHER_VERSION}" WP_LAUNCHER_BUILD="${WP_LAUNCHER_BUILD}" WP_DISCORD_APP_ID="${WP_DISCORD_APP_ID}")
+target_include_directories(launcher SYSTEM PRIVATE ${WP_ENGINE}/../third_party/stb)
+target_compile_definitions(launcher PRIVATE WP_LAUNCHER_VERSION="${WP_LAUNCHER_VERSION}" WP_LAUNCHER_BUILD="${WP_LAUNCHER_BUILD}" WP_DISCORD_APP_ID="${WP_DISCORD_APP_ID}"
+    WP_LAUNCHER_GAME="${WP_LAUNCHER_GAME}" WP_LAUNCHER_TITLE="${WP_LAUNCHER_TITLE}" WP_LAUNCHER_FOLDER="${WP_LAUNCHER_FOLDER}" WP_LAUNCHER_APP_ID="${WP_LAUNCHER_APP_ID}")
 target_compile_options(launcher PRIVATE -Wall -Wextra)
 target_link_libraries(launcher PRIVATE imgui)
 
 if(WIN32)
-    target_sources(launcher PRIVATE res/launcher.rc)
+    target_sources(launcher PRIVATE rhf/res/rhf_launcher.rc)
     target_link_libraries(launcher PRIVATE dwmapi winhttp ole32 uuid shell32 bthprops dxgi)
     target_link_options(launcher PRIVATE -static $<$<CONFIG:Release>:-s>)
 else()

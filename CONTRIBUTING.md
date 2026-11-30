@@ -1,70 +1,59 @@
-# Contributing to Wii Party Recomp
+# Contributing to Rhythm Heaven Fever Recomp
 
-Thank you for helping improve the project! This document outlines the guidelines and technical requirements for contributing to this static recompilation ecosystem.
+Thanks for helping! Bug reports, rhythm game reports, fixes and launcher improvements are all welcome.
 
-## Intellectual Property & Asset Protection
-- **No Copyrighted Material:** Never upload, commit, or link to any copyrighted Nintendo data. This includes `main.dol`, `.rel` files, ISO/WBFS/RVZ images, textures, models, audio, fonts, videos, or memory dumps. This rule strictly applies to commits, issues, and pull requests.
-- **Git Boundaries:** The directories `games/wiiparty/disc/`, `games/wiiparty/extracted/`, and `reference/` are explicitly ignored by Git. Never alter these exclusions.
-- **Legal Source:** You must use your own legally obtained copy of Wii Party to develop, test, or verify code.
+## Game data: the one hard rule
 
-## Licensing & Third-Party Code
+- **Never commit, attach or link Nintendo data**: `main.dol`, disc images (ISO, WBFS, RVZ and others), extracted
+  files, textures, audio, saves, memory dumps, or screenshots and videos of the game in issues and pull requests that
+  are meant to show its assets. Logs (`logs/game.log`) and launcher screenshots are fine.
+- `games/*/disc/`, `games/*/extracted/`, `games/*/nand/`, `ref/` and `toolchain/` are ignored by git. Do not change
+  those rules.
+- Work only with your own copy of the game.
 
-### Project License
-All contributions are licensed under the **GNU General Public License, version 3 or later (GPL-3.0-or-later)**. By submitting a pull request, you certify that you possess the legal right to license your work under these terms.
+## Licensing
 
-### Third-Party Ingestion Rules
-- **Granular Auditing:** Do not copy code from external projects unless its license is strictly compatible with GPL-3.0-or-later. Audit authors and individual files, not just the root repository license.
-- **Retain Copyrights:** Always preserve original copyright notices and license text inside any added file.
-- **Provenance Logging:** Record the precise origin in `THIRD_PARTY_NOTICES.md` (include the upstream path, commit/revision, authors, and exact license). Do not log this information in code comments.
-- **Strict Prohibitions:** Code from InputEvelution/wp without explicit authorization, leaks, proprietary code, or unverified source material is strictly forbidden. If provenance or licensing is ambiguous, do not add the code.
+- Everything in this repository is **GPL-3.0-or-later**. By opening a pull request you confirm that you may license
+  your contribution under it.
+- Code from other projects needs a GPL-3.0-compatible license; record its origin, version, authors and license in
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and keep the original copyright lines.
+- Never add leaked or proprietary SDK code, or code whose origin is unclear.
 
-## Code Quality & Style Conventions
+## Development setup
 
-- **Zero Code Comments:** Absolutely no comments are allowed inside source code files (`.c`, `.cpp`, `.h`, or scripts). All technical notes, architectural rationale, and documentation must live inside `docs/DECOMP_PROGRESS.md`.
-- **Clean Workspace:** Never commit generated code (`build/`), execution logs, or temporary files.
-- **Isolation of Concerns:** Keep core recompiled game logic entirely separate from PC-specific enhancements (e.g., custom resolution or gamepad scaling inputs).
+See [Build from source](README.md#build-from-source). In short, on Windows:
 
-### Recompilation Fidelity
-- **No Arbitrary Stubs:** Do not replace original game or SDK logic with clean stubs for convenience.
-- **Allowed Substitutions:** Only hardware or console-specific dependencies (such as thread switching or cache operations) may be substituted. Every substitution must be explicitly justified and logged in `docs/DECOMP_PROGRESS.md`.
-
-## Build, Test & Verification
-
-All development builds must happen outside the source tree within the `build/` directory:
-
-```bash
-# 1. Regenerate C++ code from the binary toolchain
-python recompiler/recomp.py
-
-# 2. Configure the build environment
-cmake -S . -B build/out -G Ninja -DCMAKE_BUILD_TYPE=Release
-
-# 3. Compile the native executable
-cmake --build build/out
-
-# 4. Execute the suite of core engine tests
-ctest --test-dir build/out
+```powershell
+python tools/fetch_toolchain.py
+. .\tools\rhf_env.ps1
 ```
 
-> [!IMPORTANT]
-> Passing compilation or core unit tests does not guarantee correctness. Any change affecting the runtime must be manually verified by running the game binary (`build/out/wiiparty`). If a runtime test was not performed, you must state this clearly in your pull request description.
+Before opening a pull request, run the tests (no game data needed):
 
-## Commits & Documentation
+```powershell
+cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/ci --target runtime_tests translator_tests
+ctest --test-dir build/ci --output-on-failure
+```
 
-### Git Commit Style
-- **Format:** Written in English, neutral tone, using the imperative mood, and ending with a period.
-- **Atomicity:** One logical change per commit.
-- **Example:** `Fix module function splitting.`
+For launcher changes, also check every page with `rhf-recomp-launcher --screenshot shots/page_` and the frame time
+with `--benchmark bench.txt` (every page should stay well under 16 ms).
 
-### Progress Tracking
-You must update `docs/DECOMP_PROGRESS.md` immediately following any change that alters runtime behavior. State exactly what was verified and the methodology used. Never declare a feature as fully working if it has not been verified under test conditions.
+## Recompilation fidelity
 
-## Reporting Issues
+- Do not replace game or SDK logic with stubs for convenience. Only hardware-bound code (context switches, real mode
+  calls, cache operations) may be handled by the runtime, and each such handler must say why.
+- Keep the translated game separate from PC features (resolution, input mapping, launcher).
+- Changes to `recompiler/ppc/` must keep `translator_tests` passing; add cases to `tools/instruction_tests.py` for new
+  instruction kinds.
 
-Open the bug report or the minigame report from the new issue page; the forms ask for what is needed. When you report a bug or a crash yourself from a source build, please include:
-1. The exact commit hash of your branch.
-2. Your operating system version (e.g., Windows 11).
-3. The exact command-line arguments used.
-4. The complete console output. For crashes, attach the exact call stack and register dump printed by the program.
+## Style
 
-*Reminder: Do not attach or upload any original game assets to the issue description.*
+- C++17, the formatting of the surrounding code (4 spaces, 160 columns), `-Wall -Wextra` clean.
+- Comments explain *why*, not *what*. Keep them short.
+- Python 3.11+, standard library only for anything the launcher runs.
+
+## Pull requests
+
+- One topic per pull request, with a short description of what changed and how you checked it.
+- CI must pass. Releases are cut by maintainers by pushing a `vX.Y.Z` tag.

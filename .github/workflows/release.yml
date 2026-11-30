@@ -1,0 +1,132 @@
+name: Release
+
+# Push a tag like v0.2.0 (or v0.2.0-beta.1 for a pre-release) to build the launcher for every platform and publish
+# it as a GitHub release with SHA-256 checksums. It can also be started by hand for an existing tag.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release (for example v0.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - id: version
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$TAG' is not a version tag like v1.2.3 or v1.2.3-beta.1"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          if [[ "$TAG" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+  build:
+    name: Build
+    needs: version
+    uses: ./.github/workflows/build-launcher.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      retention-days: 3
+      sign: true
+    secrets: inherit
+
+  publish:
+    name: Publish
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: launcher-*
+          merge-multiple: true
+
+      # Signed build provenance for each download: `gh attestation verify <file> --repo <owner>/rhf-recomp` proves the
+      # file was built by this workflow from this repository's source.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/rhf-recomp-launcher-windows-x64.exe
+            dist/rhf-recomp-launcher-linux-x86_64.AppImage
+
+      # The AppImage runtime links libfuse (LGPL-2.1) statically, so its corresponding source ships with the release.
+      - name: AppImage runtime sources
+        run: |
+          mkdir -p sources
+          curl -fsSL -o sources/type2-runtime-20251108.tar.gz https://github.com/AppImage/type2-runtime/archive/refs/tags/20251108.tar.gz
+          curl -fsSL -o sources/libfuse-fuse-3.15.0.tar.gz https://github.com/libfuse/libfuse/archive/refs/tags/fuse-3.15.0.tar.gz
+          tar -czf dist/appimage-runtime-sources.tar.gz -C sources .
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Release notes
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          SIGNED: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        run: |
+          if [[ "$SIGNED" == "true" ]]; then
+            signing="The Windows launcher is code-signed."
+          else
+            signing="The launcher is not code-signed yet, so Windows SmartScreen may warn on first start (More info, then Run anyway)."
+          fi
+          {
+            echo "## Rhythm Heaven Fever Recomp $VERSION"
+            echo
+            echo "Download the launcher for your system, pick your own dump of the **USA disc (SOME01)**, and it builds the native game on your PC."
+            echo
+            echo "| System | File |"
+            echo "| :--- | :--- |"
+            echo "| Windows 10/11 (64-bit) | \`rhf-recomp-launcher-windows-x64.exe\` |"
+            echo "| Linux x86_64 | \`rhf-recomp-launcher-linux-x86_64.AppImage\` (\`chmod +x\` it first) |"
+            echo
+            echo "These downloads contain no game code or assets. $signing Check them against \`SHA256SUMS.txt\` or verify their build provenance with \`gh attestation verify <file> --repo ${{ github.repository }}\`."
+            echo
+          } > notes.md
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          flags=(--title "Rhythm Heaven Fever Recomp ${TAG}" --notes-file notes.md --generate-notes --verify-tag)
+          if [[ "$PRERELEASE" == "true" ]]; then flags+=(--prerelease); fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* "${flags[@]}"
+          fi

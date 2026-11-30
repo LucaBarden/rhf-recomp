@@ -1,6 +1,6 @@
 # Third-Party Notices and Provenance Tracking
 
-The original code of this project is Copyright (C) 2026 Arel Kair and the Wii Party Recomp contributors, and is licensed under the **GNU General Public License, version 3 or later (GPL-3.0-or-later)**. 
+Rhythm Heaven Fever Recomp is a fork of [Wii Party Recomp](https://github.com/arelkair/wiiparty-recomp). Its engine, recompiler and launcher backend are Copyright (C) 2026 Arel Kair and the Wii Party Recomp contributors; the Rhythm Heaven Fever port, the launcher interface and its artwork are Copyright (C) 2026 the Rhythm Heaven Fever Recomp contributors. All of it is licensed under the **GNU General Public License, version 3 or later (GPL-3.0-or-later)**.
 
 > [!WARNING]
 > **Asset Protection & Intellectual Property Boundaries:** The project's license does not apply to, nor does it grant any rights over, Nintendo's proprietary game data or binaries.
@@ -53,7 +53,7 @@ All components adapted from the **Dolphin Emulator** originate from a source sna
 - **Upstream Origin:** `Source/Core/Core/DSP/` core infrastructure, interpreter modules, and standalone data blobs.
 - **Copyright:** Copyright 2004-2018 Dolphin Emulator Project / Duddie & Tratax.
 - **License Compliance:** `SPDX-License-Identifier: GPL-2.0-or-later`.
-- **Ingested Assets:** Includes `dsp_rom.bin` and `dsp_coef.bin` (Version 0.4 free alternative ROMs created by Dolphin contributors). Embedded as clean native C++ resources into `games/wiiparty/res/wiiparty.rc`. Contains zero Nintendo code.
+- **Ingested Assets:** Includes `dsp_rom.bin` and `dsp_coef.bin` (Version 0.4 free alternative ROMs created by Dolphin contributors). Embedded into the engine by `engine/src/audio/dsp_roms.cpp`. Contains zero Nintendo code.
 - **Engineering Changes:** 
   - Completely purged the upstream DSP JIT engine; forced exclusive lockstep execution of the interpreter directly on the main CPU thread.
   - Patched signed integer overflows (undefined behavior at `-O2` optimization flags) in `GetMultiplyProduct` inside `DSPInterpreter.cpp`.
@@ -67,13 +67,6 @@ All components adapted from the **Dolphin Emulator** originate from a source sna
 - **Copyright:** Copyright 2018 Dolphin Emulator Project.
 - **License Compliance:** `SPDX-License-Identifier: GPL-2.0-or-later`.
 - **Engineering Changes (2026-09-29):** Rewritten as inline functions over `wp::fpr_bits`; FPSCR exception flags and the flush-to-zero option are not modelled; the estimate tables are unchanged.
-
-### 6. Wii Remote Pairing on Windows
-- **Repository Files:** `launcher/src/wiimote_pairing.cpp` | `launcher/src/wiimote_pairing.h`.
-- **Upstream Origin:** `Source/Core/Core/HW/WiimoteReal/IOWin.cpp` (`AuthenticateWiimote`, `RemoveUnusableWiimoteBluetoothDevices`, `DiscoverAndPairWiimotes`, `FindAndAuthenticateWiimotes`), version 2606 snapshot.
-- **Copyright:** Copyright 2008 Dolphin Emulator Project.
-- **License Compliance:** `SPDX-License-Identifier: GPL-2.0-or-later`.
-- **Engineering Changes (2026-09-29):** Rewritten as two plain functions over the Windows Bluetooth API: the host address as the SYNC-button pass key, three inquiry rounds, removal of remembered but unauthenticated remotes and enabling the HID service; logging and the 1+2 method were dropped.
 
 ### 7. EXI Bus, IPL Device and SRAM
 - **Repository Files:** `engine/src/core/exi.cpp` | `engine/include/wp/exi.h`.
@@ -133,25 +126,29 @@ These dependencies are dynamically linked during runtime or retrieved through au
 The launcher is a single static executable. CMake downloads each library below at configure time and checks its published SHA-256; none of them is stored in this repository. The launcher's Licenses page shows every license text.
 - **SDL 3.4.16:** window, input, file dialogs and rendering, linked statically. **zlib License**. Copyright (C) 1997-2026 Sam Lantinga.
 - **Dear ImGui 1.92.9b:** user interface. **MIT License**. Copyright (c) 2014-2026 Omar Cornut.
-- **Inter 4.1 (Regular and SemiBold):** embedded font. **SIL Open Font License 1.1**. Copyright (c) 2016 The Inter Project Authors.
+- **Inter 4.1 (Regular, SemiBold, ExtraBold, Black and Black Italic):** embedded fonts. **SIL Open Font License 1.1**. Copyright (c) 2016 The Inter Project Authors.
 - **mingw-w64 winpthreads:** threading runtime of the MinGW-w64 GCC toolchain, linked statically. **MIT-style license** (`launcher/licenses/winpthreads.txt`). Copyright (c) 2011 mingw-w64 project.
 - **GCC runtime libraries (libstdc++, libgcc):** linked statically. **GPL-3.0 with the GCC Runtime Library Exception 3.1** (`launcher/licenses/gcc-runtime-library-exception.txt`).
 
-### Linux AppImage (release asset `wiipartyrecomp-launcher-x86_64.AppImage`)
+### Linux AppImage (release asset `rhf-recomp-launcher-linux-x86_64.AppImage`)
 Built by `tools/make_appimage.py`; nothing of it is stored in this repository. It holds the Linux launcher (the libraries above, with libstdc++ and libgcc linked statically; glibc stays the system's), the project icon and a desktop entry, packed by:
 - **appimagetool 1.9.1** (https://github.com/AppImage/appimagetool, SHA-256 checked): build tool only, not included in the file. **MIT License**.
 - **AppImage type2-runtime 20251108** (https://github.com/AppImage/type2-runtime, SHA-256 checked): the small program at the start of the file that mounts it. **MIT License**. It is built on Alpine Linux 3.21 and statically linked with **libfuse 3.15.0** (**LGPL-2.1**, with the runtime's patch to `mount.c`), **squashfuse 0.5.2** (**BSD 2-Clause**), **zstd** (**BSD 3-Clause**), **zlib** (**zlib License**), **mimalloc** (**MIT**) and **musl libc** (**MIT**).
-- **Corresponding source:** the release file `wiipartyrecomp-sources.zip` also carries the unmodified source releases of type2-runtime 20251108 (with its build scripts and the libfuse patch) and libfuse 3.15.0. `--appimage-extract` unpacks the launcher as a plain file, so the runtime can be replaced.
+- **Corresponding source:** every release carries `appimage-runtime-sources.tar.gz` with the unmodified source releases of type2-runtime 20251108 (with its build scripts and the libfuse patch) and libfuse 3.15.0. `--appimage-extract` unpacks the launcher as a plain file, so the runtime can be replaced.
 
-### Offline Tools Pack (release asset `wiipartyrecomp-offline-windows.zip`)
-Built by `tools/make_offline_pack.py`; nothing of it is stored in this repository. It redistributes, unmodified, the same official releases the launcher downloads (each checked against the SHA-256 in `launcher/src/toolchain.cpp`) plus the SDL3 development package used by `tools/fetch_sdl.py`:
-- **nodtool 1.4.4:** MIT License or Apache License 2.0.
-- **Python 3.12.10 (embeddable):** Python Software Foundation License.
-- **CMake 4.4.3:** BSD 3-Clause License (its HTML manual is left out).
-- **Ninja 1.13.2:** Apache License 2.0.
-- **SDL 3.4.16 (MinGW development package):** zlib License.
-- **MinGW-w64 distro 20.0 by nuwen.net (Stephan T. Lavavej):** only its compiler part is kept: GCC 15.2.0 and binutils 2.45.1 (**GPL-3.0**, GCC runtime libraries under the **GCC Runtime Library Exception 3.1**), GMP 6.3.0, MPFR 4.2.2 and MPC 1.3.1 built into GCC (**LGPL-3.0**), ISL 0.24 (**MIT**) and the MinGW-w64 11.0.1 runtime (permissive licences). The distro's other programs and libraries are removed.
-- **Corresponding source:** published with every release that carries the pack, as `wiipartyrecomp-sources.zip`: the official, unmodified source releases of GCC, binutils, GMP, MPFR, MPC, ISL and MinGW-w64 at those versions, and the distro's build scripts (`scripts-20.0`, which also stay inside the pack). The pack's `OFFLINE-PACK.txt` lists every file with its origin and SHA-256.
+### Build tools downloaded by the launcher
+The launcher downloads these official releases on the player's PC and checks each against the SHA-256 in `launcher/src/toolchain.cpp`; they are not redistributed by this project: nodtool 1.4.4 (MIT or Apache-2.0), Ninja 1.13.2 (Apache-2.0), MinGW-w64 GCC 15.2 by nuwen.net (GPL-3.0 with the GCC Runtime Library Exception), Python 3.12 embeddable (PSF License), CMake 4.4.3 (BSD-3-Clause) and the SDL 3.4.16 MinGW development package (zlib).
+
+## Rhythm Heaven Fever Analysis Data
+
+### Function list and names from the Rhythm Heaven Fever decompilation (CC0-1.0)
+- **Repository Files:** `games/rhf/analysis/dol_functions.csv` and `games/rhf/analysis/symbols.csv`, generated by `tools/rhf_import_analysis.py`.
+- **Upstream Origin:** `config/SOME01/symbols.txt` and `config/SOME01/splits.txt` of https://github.com/conhlee/rhf.
+- **License:** **CC0 1.0 Universal** (public domain dedication).
+- **Content:** addresses, sizes and names of functions only; no code or data of the game.
+
+### Launcher artwork
+- The mascot, the icon (`launcher/rhf/res/`), the banner and every launcher graphic are original and drawn in code (`launcher/rhf/rhf_fx.cpp`); no game artwork is used.
 
 ---
 
@@ -169,26 +166,10 @@ Before any external file or code snippet is introduced into this repository, the
 
 ---
 
-## Launcher Controller Drawings
-
-### Gamepad Asset Pack (MIT)
-- **Repository Files:** `launcher/res/pads/*.svg`, generated by `tools/pad_svg.py`.
-- **Upstream Origin:** https://github.com/AL2009man/Gamepad-Asset-Pack, commit `a6d1113b0b3b2438bbbcb08a33f9a25eb2391d7c` (the Switch Pro, Xbox Series X and DualSense theme SVGs, originally made for VSCView).
-- **Copyright:** Copyright (c) 2024 Al. Lopez, MIT License.
-- **Engineering Changes (2026-11-13):** Editor metadata, hidden layers and unrelated groups were removed and the animated parts got stable ids so the launcher can light up pressed buttons.
-- **Note:** Controller shapes and logos belong to their owners (Nintendo, Microsoft, Sony) and are shown only to identify the connected controller.
-
-### NanoSVG (zlib)
-- **Repository Files:** `third_party/nanosvg/` (`nanosvg.h`, `nanosvgrast.h`, `LICENSE.txt`), unmodified.
-- **Upstream Origin:** https://github.com/memononen/nanosvg, commit `239e102ec2c691f2902e20ace2ed36ee4a35cfe6`.
-- **Copyright:** Copyright (c) 2013-14 Mikko Mononen, zlib License.
-
----
-
 ## Prohibited Material
 The following materials are strictly prohibited from entering this repository under any circumstances:
 - Code originating from `InputEvelution/wp` without signed, verifiable owner authorization.
 - Development leaks, proprietary platform SDK components, or unverified source code.
-- Original Wii Party game resources (`main.dol`, `.rel` modules, ISO dumps, textures, models, audio).
+- Original Rhythm Heaven Fever (or any other game's) resources: `main.dol`, disc images (ISO, WBFS, RVZ and others), textures, models, audio, fonts, saves, screenshots of the game.
 
-*Note: The local paths `games/wiiparty/disc/`, `games/wiiparty/extracted/`, and `reference/` must remain permanently enforced in `.gitignore` [3].*
+*Note: The local paths `games/*/disc/`, `games/*/extracted/`, `games/*/nand/` and `reference/` must remain permanently enforced in `.gitignore`.*

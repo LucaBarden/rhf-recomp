@@ -193,7 +193,8 @@ def write_sources(output, chunks, entries, names, resumes):
     table += ["};", "", f"const size_t g_resume_count = {len(resumes)};", "", "}"]
     emit("function_table.cpp", "\n".join(table) + "\n")
     listing = ['#include "wp/function_table.h"', "", "namespace wp {", "", "const NameEntry g_name_table[] = {"]
-    listing += [f'    {{{u32(a)}, "{n}"}},' for a, n in sorted(names.items())]
+    # Symbol names can hold backslashes (CodeWarrior's __sinit_\file_cpp) or quotes: escape them for C++.
+    listing += [f'    {{{u32(a)}, "{n.replace(chr(92), chr(92) * 2).replace(chr(34), chr(92) + chr(34))}"}},' for a, n in sorted(names.items())]
     listing += ['    {0, ""},', "};", "", f"const size_t g_name_count = {len(names)};", "", "}"]
     emit("names.cpp", "\n".join(listing) + "\n")
     for old in list(output.glob("*.cpp")) + list(output.glob("*.h")):
@@ -214,7 +215,7 @@ def main():
     args = parser.parse_args()
 
     if current.versions and Path(args.dol) == current.dol and current.dol_sha256 not in current.versions:
-        sys.exit(f"{args.dol} is not the main executable of a supported disc (SHA-256 {current.dol_sha256}). The Europe (SUPP01), USA (SUPE01) and Japan (SUPJ01) discs are supported; Korea is not.")
+        sys.exit(f"{args.dol} is not the main executable of a supported {current.name} disc (SHA-256 {current.dol_sha256}); see games/{current.key}/game.toml for the supported versions.")
     dol = dol_module.load(args.dol)
     replacements = load_replacements(args.symbols, args.replacements)
     names = load_names([args.dolphin_symbols, args.symbols])

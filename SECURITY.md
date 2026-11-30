@@ -1,27 +1,30 @@
 # Security policy
 
-This page says which versions receive security fixes and how to report a problem privately.
-
 ## Supported versions
 
-Only the latest release receives fixes. Update the launcher and the game before you report a problem.
+Only the latest release receives fixes. Update the launcher (and convert the game again) before reporting a problem.
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for a security problem. Use the private report of this repository instead: open the Security tab and press **Report a vulnerability**.
+Please do not open a public issue for a security problem. Use this repository's private reporting instead: open the
+**Security** tab and press **Report a vulnerability**.
 
 Include:
 
-- The launcher version and build, shown at the bottom left of the launcher.
-- What the problem is and what it could allow someone to do.
-- The steps to reproduce it, and the file that triggers it if there is one (a Mii file, a texture pack, a save backup, a disc image).
+- the launcher version, shown in the launcher's settings (About),
+- what the problem is and what it could allow someone to do,
+- the steps to reproduce it, and the file that triggers it if there is one (a disc image header, a save, a texture
+  pack, a settings file).
 
-You can expect an answer within a few days. Once the problem is fixed and a release is published, the report can be made public with credit to you, if you want it.
+You can expect an answer within a few days. Once a fix is released, the report can be made public with credit to
+you, if you want it.
 
-## What counts
+## Verifying downloads
 
-- The launcher or the game running code or writing files outside the install folder because of a crafted file or a download.
-- A crash or memory corruption caused by a file the game or the launcher loads from disk.
-- A weakness in how the launcher downloads and verifies its build tools.
+Every release lists the SHA-256 of each file in `SHA256SUMS.txt` and carries a build provenance attestation:
 
-Windows Defender detections of the launcher are not vulnerabilities. They are false positives of an unsigned program; see the warning in the README and the open issue about it.
+```sh
+gh attestation verify rhf-recomp-launcher-windows-x64.exe --repo LucaBarden/rhf-recomp
+```
+
+Only download the launcher from this repository's releases page.

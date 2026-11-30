@@ -1,6 +1,8 @@
 get_filename_component(WP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 find_package(Git REQUIRED)
-execute_process(COMMAND "${GIT_EXECUTABLE}" ls-files -- CMakeLists.txt LICENSE THIRD_PARTY_NOTICES.md engine recompiler games/wiiparty third_party tests tools/fetch_sdl.py
+# --others --exclude-standard also takes files not committed yet, but never ignored ones (discs, extracted files, saves).
+execute_process(COMMAND "${GIT_EXECUTABLE}" ls-files --cached --others --exclude-standard -- CMakeLists.txt LICENSE THIRD_PARTY_NOTICES.md engine recompiler games/${WP_LAUNCHER_GAME} third_party tests tools/fetch_sdl.py
+                tools/instruction_tests.py launcher/src/determinism_judge.cpp launcher/src/determinism_check.h launcher/src/disc_id.h
                 WORKING_DIRECTORY "${WP_ROOT}" OUTPUT_VARIABLE WP_SOURCE_LIST OUTPUT_STRIP_TRAILING_WHITESPACE)
 execute_process(COMMAND "${GIT_EXECUTABLE}" describe --always --dirty
                 WORKING_DIRECTORY "${WP_ROOT}" OUTPUT_VARIABLE WP_SOURCE_REVISION OUTPUT_STRIP_TRAILING_WHITESPACE)
@@ -18,7 +20,8 @@ add_custom_command(OUTPUT "${WP_PAYLOAD}"
     DEPENDS "${WP_PAYLOAD_LIST}" ${WP_SOURCE_FILES}
     VERBATIM)
 
-foreach(WP_FONT Regular SemiBold)
+set(WP_FONTS Regular SemiBold Black BlackItalic ExtraBold)
+foreach(WP_FONT ${WP_FONTS})
     file(ARCHIVE_CREATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/Inter-${WP_FONT}.ttf.gz" PATHS "${inter_SOURCE_DIR}/extras/ttf/Inter-${WP_FONT}.ttf"
          FORMAT raw COMPRESSION GZip COMPRESSION_LEVEL 9)
 endforeach()
@@ -27,16 +30,16 @@ set(WP_BLOBS
     payload "${WP_PAYLOAD}"
     font_regular "${CMAKE_CURRENT_BINARY_DIR}/Inter-Regular.ttf.gz"
     font_semibold "${CMAKE_CURRENT_BINARY_DIR}/Inter-SemiBold.ttf.gz"
-    pad_switchpro "${CMAKE_CURRENT_SOURCE_DIR}/res/pads/switchpro.svg"
-    pad_xbox "${CMAKE_CURRENT_SOURCE_DIR}/res/pads/xbox.svg"
-    pad_dualsense "${CMAKE_CURRENT_SOURCE_DIR}/res/pads/dualsense.svg"
     license_project "${WP_ROOT}/LICENSE"
     license_notices "${WP_ROOT}/THIRD_PARTY_NOTICES.md"
     license_sdl "${sdl3_SOURCE_DIR}/LICENSE.txt"
     license_imgui "${imgui_SOURCE_DIR}/LICENSE.txt"
     license_inter "${inter_SOURCE_DIR}/LICENSE.txt"
     license_winpthreads "${CMAKE_CURRENT_SOURCE_DIR}/licenses/winpthreads.txt"
-    license_gcc "${CMAKE_CURRENT_SOURCE_DIR}/licenses/gcc-runtime-library-exception.txt")
+    license_gcc "${CMAKE_CURRENT_SOURCE_DIR}/licenses/gcc-runtime-library-exception.txt"
+    font_black "${CMAKE_CURRENT_BINARY_DIR}/Inter-Black.ttf.gz"
+    font_black_italic "${CMAKE_CURRENT_BINARY_DIR}/Inter-BlackItalic.ttf.gz"
+    font_extrabold "${CMAKE_CURRENT_BINARY_DIR}/Inter-ExtraBold.ttf.gz")
 
 if(APPLE)
     set(WP_SECTION ".const_data")

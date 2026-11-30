@@ -1,0 +1,12 @@
+name = "Rhythm Heaven Fever"
+id = "SOME01"
+executable = "rhf"
+disc = "disc/rhf.rvz"
+
+# Read by recompiler/recomp_rel.py only. Rhythm Heaven Fever ships no REL modules, so nothing uses it yet.
+[sdk]
+os_save_context = 0x800dbe70
+
+# USA (SOME01) main.dol; its SHA-1 d96d2c7e... matches the decompilation's build.sha1.
+[versions.e6ebeb5c894369f65dbe24cef3081d1ecb8653d611dcf258673fad649e2367ff]
+analysis = "analysis"
