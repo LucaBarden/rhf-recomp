@@ -57,17 +57,17 @@ jobs:
     env:
       SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Cache the toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: toolchain
           key: toolchain-windows-${{ hashFiles('tools/fetch_toolchain.py') }}
@@ -102,7 +102,7 @@ jobs:
       - name: Upload the unsigned launcher for signing
         id: unsigned
         if: inputs.sign && env.SIGNPATH_API_TOKEN != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unsigned-launcher-windows-x64
           path: dist/rhf-recomp-launcher-windows-x64.exe
@@ -111,7 +111,7 @@ jobs:
 
       - name: Sign with SignPath
         if: inputs.sign && env.SIGNPATH_API_TOKEN != ''
-        uses: signpath/github-action-submit-signing-request@v1
+        uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -131,7 +131,7 @@ jobs:
           $signature | Format-List Status, SignerCertificate
           if ($signature.Status -ne 'Valid') { throw "the signed launcher has no valid signature: $($signature.Status)" }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: launcher-windows-x64
           path: dist/rhf-recomp-launcher-windows-x64.exe
@@ -142,7 +142,7 @@ jobs:
     name: Linux x86_64 (AppImage)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
@@ -160,7 +160,7 @@ jobs:
       - name: Checksum
         run: sha256sum dist/*
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: launcher-linux-x86_64
           path: dist/rhf-recomp-launcher-linux-x86_64.AppImage

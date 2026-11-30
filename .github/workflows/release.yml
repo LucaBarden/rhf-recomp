@@ -69,11 +69,11 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.version.outputs.tag }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: launcher-*
@@ -82,7 +82,7 @@ jobs:
       # Signed build provenance for each download: `gh attestation verify <file> --repo <owner>/rhf-recomp` proves the
       # file was built by this workflow from this repository's source.
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/rhf-recomp-launcher-windows-x64.exe
